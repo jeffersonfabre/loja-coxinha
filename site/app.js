@@ -87,21 +87,53 @@ function filtered(){
   l.sort((a,b)=>(avail(b)?1:0)-(avail(a)?1:0));
   return l;
 }
+
+/* ---- topo em carrossel: 3 destaques do cardápio ---- */
+const SPARK=c=>`<svg class="spark ${c}" viewBox="-36 -36 72 72" aria-hidden="true"><path d="M0,-30 C4,-8 8,-4 30,0 C8,4 4,8 0,30 C-4,8 -8,4 -30,0 C-8,-4 -4,-8 0,-30 Z" transform="translate(4 4)" fill="#120A06"/><path d="M0,-30 C4,-8 8,-4 30,0 C8,4 4,8 0,30 C-4,8 -8,4 -30,0 C-8,-4 -4,-8 0,-30 Z" fill="#fff" stroke="#120A06" stroke-width="4" stroke-linejoin="round"/></svg>`;
+const BURST=(()=>{let p=[];for(let i=0;i<28;i++){const r=i%2?78:100,a=Math.PI*2*i/28;p.push((100+r*Math.cos(a)).toFixed(1)+","+(100+r*Math.sin(a)).toFixed(1))}return p.join(" ")})();
+const HERO=[
+  {img:"/img/hero-catupiry.png",match:"coxinha-catupiry",tag:"Mais pedida",title:"Frango com Catupiry",oval:"#E8332A",
+   text:"Massa de batata dourada e sequinha, frango desfiado bem temperado e um coração de catupiry que derrete na primeira mordida."},
+  {img:"/img/hero-familia.png",match:"combo-familia",tag:"Pra dividir",title:"Combo Família",oval:"#7B2FBF",
+   text:"Seis coxinhas sortidas fritas na hora e um refrigerante de 2 litros. O jeito mais gostoso de resolver o lanche da turma."},
+  {img:"/img/hero-cento.png",match:"cento-mini",tag:"Festa",title:"Cento de Mini Coxinhas",oval:"#FD8207",
+   text:"Cem mini coxinhas crocantes para aniversário, reunião ou chá. Encomende com antecedência e retire quentinho."}
+];
+let heroI=0,heroTimer=null;
+function renderHero(){
+  const box=$("#heroCard");if(!box)return;
+  const h=HERO[heroI],p=state.products.find(x=>(x.img||"").includes(h.match));
+  const name=p?p.name:h.title;
+  box.innerHTML=`${SPARK("s1")}${SPARK("s2")}${SPARK("s3")}
+    <div class="hero-art"><span class="hero-oval" style="background:${h.oval}"></span>
+      <svg class="burst" viewBox="0 0 200 200" aria-hidden="true"><polygon points="${BURST}" transform="translate(6 6)" fill="#120A06"/><polygon points="${BURST}" fill="#FFF4E0" stroke="#120A06" stroke-width="5" stroke-linejoin="round"/></svg>
+      <span class="burst-t">${esc(h.tag)}</span>
+      <img src="${h.img}" alt="${esc(name)}" width="720" height="720"></div>
+    <div class="hero-txt">
+      <p class="kicker">Crocante por fora, cremosa por dentro</p>
+      <h1>${esc(name)}</h1>
+      <p class="hero-desc">${esc(h.text)}</p>
+      <div class="hero-buy">${p&&avail(p)?`<span class="hero-price num">${brl(p.price)}</span><button class="btn btn-pop" data-add="${esc(p.id)}">Adicionar</button>`:`<a class="btn btn-pop" href="#vitrine">Ver cardápio</a>`}
+        <a class="btn btn-pop-ghost" href="#vitrine">Cardápio completo</a></div>
+      <div class="hero-nav"><button class="arrow" id="heroPrev" aria-label="Destaque anterior">←</button>
+        <span class="hero-dots">${HERO.map((_,i)=>`<i class="${i===heroI?"on":""}"></i>`).join("")}</span>
+        <button class="arrow" id="heroNext" aria-label="Próximo destaque">→</button></div>
+    </div>`;
+}
+function heroGo(d){heroI=(heroI+d+HERO.length)%HERO.length;renderHero()}
+document.addEventListener("click",e=>{const b=e.target.closest("#heroPrev,#heroNext");if(!b)return;heroGo(b.id==="heroNext"?1:-1);clearInterval(heroTimer);heroTimer=null});
+if(!matchMedia("(prefers-reduced-motion: reduce)").matches)heroTimer=setInterval(()=>{if(document.hidden||!$("#heroCard"))return;heroGo(1)},7000);
 function render(){
   $("#app").innerHTML=`
   <header class="top"><div class="wrap">
-    <a class="brand" href="#inicio" aria-label="Coxinha Dourada, início"><img src="${LOGO}" alt=""><b>Coxinha Dourada</b></a><span class="sp"></span>
+    <nav class="nav-l" aria-label="Seções"><a href="#vitrine">Cardápio</a><a href="#como">Como funciona</a></nav>
+    <a class="brand" href="#inicio" aria-label="Coxinha Dourada, início"><img src="${LOGO}" alt=""><b>Coxinha <i>Dourada</i></b></a><span class="sp"></span>
+    <div class="top-r"><nav class="nav-r" aria-label="Contato"><a href="#contato">Contato</a></nav>
     <button class="icon-btn" id="bagBtn" aria-label="Abrir sacola">${I.bag}<span class="bag-count num" id="bagCount">0</span></button>
-    <button class="icon-btn manage-btn" id="admBtn" aria-label="Gerenciar loja">${I.gear}<span>Gerenciar</span></button>
+    <button class="icon-btn manage-btn" id="admBtn" aria-label="Gerenciar loja">${I.gear}<span>Gerenciar</span></button></div>
   </div></header>
   ${LOJA.DEMO?`<div class="demo-strip">Modo demonstração: cardápio de exemplo, nenhum pedido é gravado. Troque as chaves em config.js para ativar a loja.</div>`:""}
-  <div class="hero" id="inicio"><div class="wrap">
-    <h1 class="wordmark"><img src="${WORDMARK}" alt="Coxinha Dourada" width="900" height="255"></h1>
-    <div><p class="slogan">Crocante por fora, <em>cremosa</em> por dentro.</p>
-      <p>Coxinhas fritas na hora, com massa leve e recheio caprichado. Monte sua sacola e finalize com a gente direto no WhatsApp.</p>
-      <div class="cta-row"><a class="btn btn-brass" href="#vitrine">Ver cardápio</a>
-      <a class="btn btn-ghost" target="_blank" rel="noopener" href="${wa("Olá! Vim pelo site da Coxinha Dourada e quero fazer uma encomenda para festa.")}">${I.wa}Encomenda para festa</a></div></div>
-  </div></div>
+  <div class="hero" id="inicio"><div class="wrap"><div class="hero-card" id="heroCard"></div></div></div>
   <div class="trust"><div class="wrap"><ul>
     <li>${I.wa}<span><b>Pedido em 1 minuto</b>direto no WhatsApp</span></li>
     <li>${I.card}<span><b>Pix, cartão ou dinheiro</b>você escolhe na sacola</span></li>
@@ -118,15 +150,20 @@ function render(){
       </div>
       <div class="grid" id="grid"></div>
     </section>
-    <section><div class="sec-head"><h2>Como comprar</h2></div>
-      <div class="steps"><div class="step"><b>Escolha</b><p>Toque em Adicionar nos sabores que quiser. Use os filtros para achar seu recheio preferido.</p></div>
-      <div class="step"><b>Revise a sacola</b><p>Confira as quantidades, escolha entrega ou retirada e como prefere pagar.</p></div>
-      <div class="step"><b>Envie no WhatsApp</b><p>Seu pedido vai pronto em uma mensagem. A gente confirma o tempo de entrega e o pagamento por lá.</p></div></div>
+    <section class="how" id="como">${SPARK("s1")}${SPARK("s2")}<h2 class="pop-title">Como funciona</h2>
+      <ol class="steps">
+      <li class="step"><span class="pill">1</span><b>Escolha</b><p>Toque em Adicionar nos sabores que quiser. Use os filtros para achar seu recheio preferido.</p></li>
+      <li class="step"><span class="pill">2</span><b>Revise a sacola</b><p>Confira as quantidades, escolha entrega ou retirada e como prefere pagar.</p></li>
+      <li class="step"><span class="pill">3</span><b>Envie no WhatsApp</b><p>Seu pedido vai pronto em uma mensagem. A gente confirma o tempo de entrega e o pagamento por lá.</p></li></ol>
     </section>
+    <section class="party">${SPARK("s3")}<div class="party-box"><div><h2 class="pop-title">Vai ter festa?</h2>
+      <p>Cento de mini coxinhas fritas na hora ou congeladas para você fritar em casa. Peça com antecedência e combine o horário pelo WhatsApp.</p>
+      <a class="btn btn-pop" target="_blank" rel="noopener" href="${wa("Olá! Vim pelo site da Coxinha Dourada e quero fazer uma encomenda para festa.")}">${I.wa}Encomendar para festa</a></div>
+      <img src="/img/hero-cento.png" alt="" loading="lazy"></div></section>
   </main>
-  <footer><div class="wrap">
+  <footer id="contato"><div class="wrap">
     <div style="display:flex;gap:14px;align-items:center"><img class="lg" src="${LOGO}" alt="">
-      <div><div style="font-family:var(--f-display);font-size:22px;color:var(--hero-fg)">Coxinha Dourada</div>Crocante por fora, cremosa por dentro.</div></div>
+      <div><div class="foot-name">Coxinha Dourada</div>Crocante por fora, cremosa por dentro.</div></div>
     <div>Pedidos e dúvidas pelo WhatsApp<div style="margin-top:4px"><span class="wa-num num" id="waNum">${fmtPhone(S().whats)}</span><button class="copy" id="copyNum">Copiar</button></div></div>
     <div class="credit">
       <a target="_blank" rel="noopener" href="https://wa.me/${LOJA.DEV_WHATS}?text=${encodeURIComponent("Olá! Vi o site da Coxinha Dourada e quero um site/app também.")}">
@@ -136,9 +173,10 @@ function render(){
   <a class="fab" target="_blank" rel="noopener" aria-label="Falar no WhatsApp" href="${wa("Olá! Vim pelo site da Coxinha Dourada e tenho uma dúvida.")}">${I.wa}</a>
   <div class="bagbar" id="bagbar" hidden><div class="t"><span id="bbN"></span><b class="num" id="bbT"></b></div><button class="btn btn-wa" id="bbGo">${I.wa}Finalizar</button></div>`;
   $("#sort").value=ui.sort;
-  renderGrid();renderBagUI();applyAds();
+  renderHero();renderGrid();renderBagUI();applyAds();
 }
 function renderGrid(){
+  if($("#heroCard")&&!$("#heroCard").dataset.ready&&state.products.length){$("#heroCard").dataset.ready=1;renderHero()}
   const g=$("#grid");if(!g)return;
   if(!state.loaded){g.innerHTML=Array(6).fill('<div class="skel"></div>').join("");$("#count").textContent="Carregando cardápio...";return}
   const l=filtered();g.innerHTML=l.length?l.map(card).join(""):`<div class="empty" style="grid-column:1/-1"><h3>Nada por aqui</h3>Tente outro recheio ou limpe a busca.</div>`;$("#count").textContent=`${l.length} ${l.length===1?"item":"itens"}`}

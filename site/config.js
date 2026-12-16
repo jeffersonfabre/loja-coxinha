@@ -2,7 +2,7 @@ window.LOJA={
   SUPABASE_URL:"https://fyvtzxzhexreaiymluca.supabase.co",
   SUPABASE_KEY:"sb_publishable_DT8uEF9NE7Id5gHKpghg5A_dANM4vcI",
   SCHEMA:"coxinha",
-  APP_VERSION:"1.0.0",
+  APP_VERSION:"1.1.0",
   DEV_WHATS:"5521995321173"
 };
 // Enquanto as chaves acima não forem trocadas, a loja roda em MODO DEMONSTRAÇÃO

@@ -1,5 +1,5 @@
-// Coxinha Dourada v1.0.0 — cache simples: arquivos do site offline, dados sempre da rede
-const C="coxinha-v1.0.0";
+// Coxinha Dourada v1.1.0 — cache simples: arquivos do site offline, dados sempre da rede
+const C="coxinha-v1.1.0";
 const CORE=["/","/styles.css","/app.js","/config.js","/admin.js","/reports.js","/demo-data.js","/img/selo.png","/img/logo-horizontal.png","/img/icon-192.png"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(CORE)));self.skipWaiting()});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n!==C).map(n=>caches.delete(n)))));self.clients.claim()});
