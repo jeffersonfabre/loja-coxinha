@@ -9,11 +9,11 @@ const cors = {
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
 };
 const json = (b: unknown, s = 200, extra: Record<string,string> = {}) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json", ...extra } });
-const BUCKET = "produtos", DIR = "anuncios";
+const BUCKET = "coxinha-produtos", DIR = "anuncios";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
-  const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { db: { schema: "coxinha" } });
   const listAll = async () => {
     const { data, error } = await sb.storage.from(BUCKET).list(DIR, { limit: 50, sortBy: { column: "name", order: "asc" } });
     if (error) throw error;

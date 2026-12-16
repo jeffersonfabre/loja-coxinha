@@ -12,16 +12,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
-      SUPABASE_URL: https://SEU-PROJETO.supabase.co
+      SUPABASE_URL: https://fyvtzxzhexreaiymluca.supabase.co
       # chave pública (a mesma usada pelo site em config.js); só permite leitura
-      SUPABASE_KEY: COLE_AQUI_A_CHAVE_PUBLICA_sb_publishable
+      SUPABASE_KEY: sb_publishable_DT8uEF9NE7Id5gHKpghg5A_dANM4vcI
     steps:
       - name: Consultar o banco
         run: |
           for i in 1 2 3; do
             code=$(curl -s -o resp.json -w "%{http_code}" \
               "$SUPABASE_URL/rest/v1/products?select=id&limit=1" \
-              -H "apikey: $SUPABASE_KEY" -H "Authorization: Bearer $SUPABASE_KEY")
+              -H "apikey: $SUPABASE_KEY" -H "Accept-Profile: coxinha")
             echo "Tentativa $i: HTTP $code"; cat resp.json; echo
             if [ "$code" = "200" ]; then echo "Supabase ativo ✅"; exit 0; fi
             sleep 20

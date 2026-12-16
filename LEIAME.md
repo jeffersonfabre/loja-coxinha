@@ -6,6 +6,15 @@ Loja online em que o cliente monta a sacola de coxinhas e finaliza o pedido pelo
 
 Pense no kit como uma casa pré-montada: a estrutura (site, banco, regras de segurança) já vem pronta, e você só troca a fachada (nome, logo, cores, WhatsApp) e conecta a luz (Supabase e Vercel).
 
+
+## Esta instalação (já configurada)
+
+- **Banco:** projeto Supabase "Camila Souza Nail", esquema próprio **`coxinha`** (tabelas, funções e a pasta de fotos `coxinha-produtos`). Nada do esquema `public` é usado.
+- **Funções:** `coxinha-admin-upload` e `coxinha-anuncios`.
+- **Obrigatório uma vez:** em Supabase → Project Settings → Data API → *Exposed schemas*, adicione `coxinha` (mantendo os que já estão lá).
+- **Site:** GitHub `jeffersonfabre/loja-coxinha`, publicado na Vercel com a pasta `site` como raiz.
+- A senha do painel não fica no repositório: troque-a em **Gerenciar → Acessos**.
+
 ---
 
 ## O que vem pronto

@@ -1,6 +1,6 @@
 -- OPCIONAL: cardápio de exemplo (11 itens) para ver a loja funcionando.
 -- As fotos apontam para a pasta img/ do site. Troque preços e fotos pelo painel Gerenciar.
-insert into public.products(id,name,sub,price,old_price,description,gender,families,badge,stock,has_5ml,has_10ml,image_url,position) values
+insert into coxinha.products(id,name,sub,price,old_price,description,gender,families,badge,stock,has_5ml,has_10ml,image_url,position) values
 ('coxinha-frango','Coxinha de Frango','Grande · 130 g',8.00,null,'A clássica. Massa de batata leve, frango desfiado temperado com cheiro-verde e casquinha bem crocante.','Salgadas',array['Frango']::text[],'Mais pedido',40,false,false,'/img/coxinha-frango.jpg',0),
 ('coxinha-catupiry','Frango com Catupiry','Grande · 140 g',9.50,null,'Frango desfiado com um coração cremoso de catupiry. Chega quentinha e derretendo.','Salgadas',array['Frango','Cremosa']::text[],'',30,false,false,'/img/coxinha-catupiry.jpg',1),
 ('coxinha-cheddar','Frango com Cheddar','Grande · 140 g',9.50,null,'Frango temperado e cheddar cremoso no meio. Para quem gosta de sabor marcante.','Salgadas',array['Frango','Cremosa']::text[],'Novidade',25,false,false,'/img/coxinha-cheddar.jpg',2),

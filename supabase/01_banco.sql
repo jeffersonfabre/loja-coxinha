@@ -1,14 +1,19 @@
 -- =====================================================================
 -- Loja com pedido pelo WhatsApp — banco de dados (Supabase / Postgres)
--- Rode este arquivo inteiro no Supabase: SQL Editor > New query > Run.
+-- Cria o esquema "coxinha" (independente do public). Rode este arquivo inteiro no Supabase: SQL Editor > New query > Run.
 -- Antes de rodar, troque o e-mail, a senha e o WhatsApp no FIM do arquivo.
 -- Loja Coxinha Dourada — adaptada do Kit Loja WhatsApp v1.0.0 (DomDevLabs)
 -- =====================================================================
 
 create extension if not exists pgcrypto with schema extensions;
 
+-- Tudo da loja fica no esquema "coxinha", separado do resto do projeto.
+create schema if not exists coxinha;
+set search_path = coxinha, extensions;
+grant usage on schema coxinha to anon, authenticated, service_role;
+
 -- ---------- Tabelas ----------
-create table public.products(
+create table coxinha.products(
   id text primary key,
   name text not null,
   sub text default '',
@@ -33,7 +38,7 @@ create table public.products(
   updated_at timestamptz default now()
 );
 
-create table public.settings(
+create table coxinha.settings(
   id int primary key default 1 check (id = 1),
   whats text not null,
   banner text default '',
@@ -41,13 +46,13 @@ create table public.settings(
   price_10ml numeric(10,2) not null default 89.90
 );
 
-create table public.admins(
+create table coxinha.admins(
   email text primary key,
   pw_hash text not null,
   created_at timestamptz default now()
 );
 
-create table public.orders(
+create table coxinha.orders(
   id bigint generated always as identity (start with 1001) primary key,
   created_at timestamptz default now(),
   customer_name text default '',
@@ -64,18 +69,18 @@ create table public.orders(
 );
 
 -- ---------- Segurança: o público só LÊ produtos e configurações ----------
-alter table public.products enable row level security;
-alter table public.settings enable row level security;
-alter table public.admins   enable row level security;
-alter table public.orders   enable row level security;
-create policy "leitura publica" on public.products for select using (true);
-create policy "leitura publica" on public.settings for select using (true);
-revoke all on public.admins from anon, authenticated;
-revoke all on public.orders from anon, authenticated;
+alter table coxinha.products enable row level security;
+alter table coxinha.settings enable row level security;
+alter table coxinha.admins   enable row level security;
+alter table coxinha.orders   enable row level security;
+create policy "leitura publica" on coxinha.products for select using (true);
+create policy "leitura publica" on coxinha.settings for select using (true);
+revoke all on coxinha.admins from anon, authenticated;
+revoke all on coxinha.orders from anon, authenticated;
 
 -- ---------- Login do painel (e-mail + senha criptografada) ----------
-create or replace function public._admin_ok(p_email text, p_pw text) returns boolean
-language plpgsql security definer set search_path = public, extensions as $$
+create or replace function coxinha._admin_ok(p_email text, p_pw text) returns boolean
+language plpgsql security definer set search_path = coxinha, extensions as $$
 declare h text;
 begin
   select pw_hash into h from admins where email = lower(trim(p_email));
@@ -83,14 +88,14 @@ begin
   perform pg_sleep(0.7);   -- atrasa tentativas de adivinhar a senha
   return false;
 end $$;
-revoke all on function public._admin_ok(text,text) from public, anon, authenticated;
+revoke all on function coxinha._admin_ok(text,text) from public, anon, authenticated;
 
-create or replace function public.admin_login(p_email text, p_pw text) returns boolean
-language sql security definer set search_path = public as $$ select public._admin_ok(p_email,p_pw) $$;
+create or replace function coxinha.admin_login(p_email text, p_pw text) returns boolean
+language sql security definer set search_path = coxinha as $$ select coxinha._admin_ok(p_email,p_pw) $$;
 
 -- ---------- Acessos ----------
-create or replace function public.admin_add_admin(p_email text, p_pw text, n_email text, n_pw text) returns void
-language plpgsql security definer set search_path = public, extensions as $$
+create or replace function coxinha.admin_add_admin(p_email text, p_pw text, n_email text, n_pw text) returns void
+language plpgsql security definer set search_path = coxinha, extensions as $$
 begin
   if not _admin_ok(p_email,p_pw) then raise exception 'acesso negado'; end if;
   if length(coalesce(n_pw,'')) < 4 then raise exception 'senha muito curta'; end if;
@@ -98,15 +103,15 @@ begin
   on conflict (email) do update set pw_hash = excluded.pw_hash;
 end $$;
 
-create or replace function public.admin_list_admins(p_email text, p_pw text) returns setof text
-language plpgsql security definer set search_path = public as $$
+create or replace function coxinha.admin_list_admins(p_email text, p_pw text) returns setof text
+language plpgsql security definer set search_path = coxinha as $$
 begin
   if not _admin_ok(p_email,p_pw) then raise exception 'acesso negado'; end if;
   return query select email from admins order by created_at;
 end $$;
 
-create or replace function public.admin_remove_admin(p_email text, p_pw text, r_email text) returns void
-language plpgsql security definer set search_path = public as $$
+create or replace function coxinha.admin_remove_admin(p_email text, p_pw text, r_email text) returns void
+language plpgsql security definer set search_path = coxinha as $$
 begin
   if not _admin_ok(p_email,p_pw) then raise exception 'acesso negado'; end if;
   if lower(trim(r_email)) = lower(trim(p_email)) then raise exception 'voce nao pode remover a si mesmo'; end if;
@@ -114,8 +119,8 @@ begin
 end $$;
 
 -- ---------- Produtos ----------
-create or replace function public.admin_save_product(p_email text, p_pw text, p jsonb) returns void
-language plpgsql security definer set search_path = public as $$
+create or replace function coxinha.admin_save_product(p_email text, p_pw text, p jsonb) returns void
+language plpgsql security definer set search_path = coxinha as $$
 begin
   if not _admin_ok(p_email,p_pw) then raise exception 'acesso negado'; end if;
   insert into products(id,name,sub,price,old_price,description,gender,families,badge,stock,featured,active,decant,image_url,position,has_5ml,has_10ml,bottle_ml,sell_bottle,decant_ml,extra_images,updated_at)
@@ -137,45 +142,45 @@ begin
     sell_bottle=excluded.sell_bottle, decant_ml=excluded.decant_ml, extra_images=excluded.extra_images, updated_at=now();
 end $$;
 
-create or replace function public.admin_delete_product(p_email text, p_pw text, p_id text) returns void
-language plpgsql security definer set search_path = public as $$
+create or replace function coxinha.admin_delete_product(p_email text, p_pw text, p_id text) returns void
+language plpgsql security definer set search_path = coxinha as $$
 begin
   if not _admin_ok(p_email,p_pw) then raise exception 'acesso negado'; end if;
   delete from products where id = p_id;
 end $$;
 
-create or replace function public.admin_reorder(p_email text, p_pw text, p_ids text[]) returns void
-language plpgsql security definer set search_path = public as $$
+create or replace function coxinha.admin_reorder(p_email text, p_pw text, p_ids text[]) returns void
+language plpgsql security definer set search_path = coxinha as $$
 begin
   if not _admin_ok(p_email,p_pw) then raise exception 'acesso negado'; end if;
   update products set position = t.ord from unnest(p_ids) with ordinality as t(pid, ord) where products.id = t.pid;
 end $$;
 
 -- ---------- Estoque ----------
-create or replace function public.admin_set_stock(p_email text, p_pw text, p_id text, p_stock int) returns void
-language plpgsql security definer set search_path = public as $$
+create or replace function coxinha.admin_set_stock(p_email text, p_pw text, p_id text, p_stock int) returns void
+language plpgsql security definer set search_path = coxinha as $$
 begin
   if not _admin_ok(p_email,p_pw) then raise exception 'acesso negado'; end if;
   update products set stock = case when p_stock is null then null else greatest(p_stock,0) end, updated_at=now() where id = p_id;
 end $$;
 
-create or replace function public.admin_set_decant(p_email text, p_pw text, p_id text, p_ml int) returns void
-language plpgsql security definer set search_path = public as $$
+create or replace function coxinha.admin_set_decant(p_email text, p_pw text, p_id text, p_ml int) returns void
+language plpgsql security definer set search_path = coxinha as $$
 begin
   if not _admin_ok(p_email,p_pw) then raise exception 'acesso negado'; end if;
   update products set decant_ml = case when p_ml is null then null else greatest(p_ml,0) end, updated_at=now() where id = p_id;
 end $$;
 
 -- ---------- Configurações ----------
-create or replace function public.admin_save_settings(p_email text, p_pw text, p_whats text, p_banner text) returns void
-language plpgsql security definer set search_path = public as $$
+create or replace function coxinha.admin_save_settings(p_email text, p_pw text, p_whats text, p_banner text) returns void
+language plpgsql security definer set search_path = coxinha as $$
 begin
   if not _admin_ok(p_email,p_pw) then raise exception 'acesso negado'; end if;
   update settings set whats = regexp_replace(p_whats,'\D','','g'), banner = coalesce(p_banner,'') where id=1;
 end $$;
 
-create or replace function public.admin_save_size_prices(p_email text, p_pw text, p5 numeric, p10 numeric) returns void
-language plpgsql security definer set search_path = public as $$
+create or replace function coxinha.admin_save_size_prices(p_email text, p_pw text, p5 numeric, p10 numeric) returns void
+language plpgsql security definer set search_path = coxinha as $$
 begin
   if not _admin_ok(p_email,p_pw) then raise exception 'acesso negado'; end if;
   if p5 <= 0 or p10 <= 0 then raise exception 'preco invalido'; end if;
@@ -183,8 +188,8 @@ begin
 end $$;
 
 -- ---------- Pedidos (cliente) — preços sempre vêm do banco, nunca do navegador ----------
-create or replace function public.create_order(p_items jsonb, p_name text, p_place text, p_pay text, p_gift boolean, p_obs text)
-returns bigint language plpgsql security definer set search_path = public as $$
+create or replace function coxinha.create_order(p_items jsonb, p_name text, p_place text, p_pay text, p_gift boolean, p_obs text)
+returns bigint language plpgsql security definer set search_path = coxinha as $$
 declare it jsonb; pr products%rowtype; st settings%rowtype; q int; sz text; unit numeric; lbl text; ml int;
         lines jsonb := '[]'; tot numeric := 0; new_id bigint;
 begin
@@ -220,26 +225,26 @@ begin
   return new_id;
 end $$;
 
-create or replace function public.create_order_v2(p_items jsonb, p_name text, p_phone text, p_place text, p_pay text, p_gift boolean, p_obs text)
-returns bigint language plpgsql security definer set search_path = public as $$
+create or replace function coxinha.create_order_v2(p_items jsonb, p_name text, p_phone text, p_place text, p_pay text, p_gift boolean, p_obs text)
+returns bigint language plpgsql security definer set search_path = coxinha as $$
 declare new_id bigint;
 begin
-  new_id := public.create_order(p_items, p_name, p_place, p_pay, p_gift, p_obs);
+  new_id := coxinha.create_order(p_items, p_name, p_place, p_pay, p_gift, p_obs);
   update orders set customer_phone = left(regexp_replace(coalesce(p_phone,''),'\D','','g'),15) where id = new_id;
   return new_id;
 end $$;
 
 -- ---------- Pedidos (painel) ----------
-create or replace function public.admin_list_orders(p_email text, p_pw text, p_status text) returns setof orders
-language plpgsql security definer set search_path = public as $$
+create or replace function coxinha.admin_list_orders(p_email text, p_pw text, p_status text) returns setof orders
+language plpgsql security definer set search_path = coxinha as $$
 begin
   if not _admin_ok(p_email,p_pw) then raise exception 'acesso negado'; end if;
   return query select * from orders where status = p_status
     order by case when p_status='pendente' then created_at end asc, closed_at desc nulls last limit 100;
 end $$;
 
-create or replace function public.admin_update_order_customer(p_email text, p_pw text, p_id bigint, p_name text, p_phone text, p_place text) returns void
-language plpgsql security definer set search_path = public as $$
+create or replace function coxinha.admin_update_order_customer(p_email text, p_pw text, p_id bigint, p_name text, p_phone text, p_place text) returns void
+language plpgsql security definer set search_path = coxinha as $$
 begin
   if not _admin_ok(p_email,p_pw) then raise exception 'acesso negado'; end if;
   update orders set customer_name = left(coalesce(p_name,''),80),
@@ -249,8 +254,8 @@ begin
 end $$;
 
 -- Finalizar: baixa o estoque (frasco em unidades, decante em ml)
-create or replace function public.admin_finalize_order(p_email text, p_pw text, p_id bigint) returns jsonb
-language plpgsql security definer set search_path = public as $$
+create or replace function coxinha.admin_finalize_order(p_email text, p_pw text, p_id bigint) returns jsonb
+language plpgsql security definer set search_path = coxinha as $$
 declare o orders%rowtype; it jsonb; short jsonb := '[]'; cur int; need int;
 begin
   if not _admin_ok(p_email,p_pw) then raise exception 'acesso negado'; end if;
@@ -278,8 +283,8 @@ begin
   return jsonb_build_object('faltou', short);
 end $$;
 
-create or replace function public.admin_cancel_order(p_email text, p_pw text, p_id bigint) returns void
-language plpgsql security definer set search_path = public as $$
+create or replace function coxinha.admin_cancel_order(p_email text, p_pw text, p_id bigint) returns void
+language plpgsql security definer set search_path = coxinha as $$
 begin
   if not _admin_ok(p_email,p_pw) then raise exception 'acesso negado'; end if;
   update orders set status='cancelado', closed_at=now(), closed_by=lower(trim(p_email)) where id = p_id and status='pendente';
@@ -287,8 +292,8 @@ begin
 end $$;
 
 -- ---------- Relatórios ----------
-create or replace function public.admin_report(p_email text, p_pw text, p_from timestamptz, p_to timestamptz) returns setof orders
-language plpgsql security definer set search_path = public as $$
+create or replace function coxinha.admin_report(p_email text, p_pw text, p_from timestamptz, p_to timestamptz) returns setof orders
+language plpgsql security definer set search_path = coxinha as $$
 begin
   if not _admin_ok(p_email,p_pw) then raise exception 'acesso negado'; end if;
   return query select * from orders where status = 'finalizado' and closed_at >= p_from and closed_at < p_to order by closed_at;
@@ -296,14 +301,21 @@ end $$;
 
 -- ---------- Armazenamento das fotos (produtos e anúncios) ----------
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
-values ('produtos','produtos',true,5242880,array['image/jpeg','image/png','image/webp'])
+values ('coxinha-produtos','coxinha-produtos',true,5242880,array['image/jpeg','image/png','image/webp'])
 on conflict (id) do nothing;
+
+-- ---------- Permissões da API ----------
+grant select on coxinha.products, coxinha.settings to anon, authenticated;
+grant all on all tables in schema coxinha to service_role;
+grant all on all sequences in schema coxinha to service_role;
+grant execute on all functions in schema coxinha to anon, authenticated, service_role;
+revoke execute on function coxinha._admin_ok(text,text) from anon, authenticated;
 
 -- =====================================================================
 -- DADOS INICIAIS — TROQUE AQUI antes de rodar
 -- =====================================================================
-insert into public.settings(id,whats,banner)
+insert into coxinha.settings(id,whats,banner)
 values (1,'5521999999999','Fritas na hora · Entrega grátis acima de R$ 50 no bairro');
 
-insert into public.admins(email,pw_hash)
+insert into coxinha.admins(email,pw_hash)
 values ('seu-email@exemplo.com', extensions.crypt('TroqueEstaSenha123', extensions.gen_salt('bf')));

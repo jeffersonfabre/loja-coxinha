@@ -172,7 +172,7 @@ function edit(i){
     try{
       const urls=[...slots];
       for(let k=0;k<3;k++){if(!pendingImg[k])continue;st(`Enviando foto ${k+1}...`);
-        const r=await fetch(LOJA.SUPABASE_URL+"/functions/v1/admin-upload",{method:"POST",headers:{"Content-Type":"application/json",apikey:LOJA.SUPABASE_KEY},body:JSON.stringify({email:cred.email,pw:cred.pw,dataUrl:pendingImg[k],id})});
+        const r=await fetch(LOJA.SUPABASE_URL+"/functions/v1/coxinha-admin-upload",{method:"POST",headers:{"Content-Type":"application/json",apikey:LOJA.SUPABASE_KEY},body:JSON.stringify({email:cred.email,pw:cred.pw,dataUrl:pendingImg[k],id})});
         const j=await r.json().catch(()=>({}));changed=true;if(!r.ok||!j.url)throw new Error(j.error==="acesso negado"?"acesso negado":`A foto ${k+1} não subiu. Tente uma imagem menor.`);urls[k]=j.url;slots[k]=j.url;pendingImg[k]=null}
       const image_url=urls[0],extra_images=urls.slice(1).filter(Boolean);
       st("Salvando...");
@@ -205,7 +205,7 @@ function cfg(){
     catch(err){st.textContent=errMsg(err);st.classList.add("err")}};
 }
 function resizeAd(file){return new Promise((ok,bad)=>{const r=new FileReader();r.onerror=bad;r.onload=()=>{const im=new Image();im.onerror=bad;im.onload=()=>{const m=1600,k=Math.min(1,m/Math.max(im.width,im.height));const c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);ok(c.toDataURL("image/jpeg",.86))};im.src=r.result};r.readAsDataURL(file)})}
-const AD_URL=()=>LOJA.SUPABASE_URL+"/functions/v1/anuncios";
+const AD_URL=()=>LOJA.SUPABASE_URL+"/functions/v1/coxinha-anuncios";
 async function adsTab(){
   $("#body").innerHTML=`<div class="box"><h2>Anúncios da página inicial</h2>
     <p class="note" style="margin:0">Até 2 anúncios. Eles aparecem ao lado do logo, no topo da loja. Com 2, eles alternam sozinhos. Sem nenhum, o topo fica como está hoje.</p>

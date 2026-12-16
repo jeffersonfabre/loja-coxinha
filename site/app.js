@@ -297,7 +297,7 @@ function applyAds(){
 }
 async function loadAds(){
   if(LOJA.DEMO)return;
-  try{const r=await fetch(LOJA.SUPABASE_URL+"/functions/v1/anuncios",{headers:{apikey:LOJA.SUPABASE_KEY}});if(!r.ok)return;
+  try{const r=await fetch(LOJA.SUPABASE_URL+"/functions/v1/coxinha-anuncios",{headers:{apikey:LOJA.SUPABASE_KEY}});if(!r.ok)return;
     const l=(await r.json()).filter(a=>a&&a.url);
     if(JSON.stringify(l)!==JSON.stringify(ads)){ads=l;store.set("loja_ads",ads);render()}}catch(_){}
 }
