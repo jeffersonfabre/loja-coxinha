@@ -1,0 +1,15 @@
+-- OPCIONAL: cardápio de exemplo (11 itens) para ver a loja funcionando.
+-- As fotos apontam para a pasta img/ do site. Troque preços e fotos pelo painel Gerenciar.
+insert into public.products(id,name,sub,price,old_price,description,gender,families,badge,stock,has_5ml,has_10ml,image_url,position) values
+('coxinha-frango','Coxinha de Frango','Grande · 130 g',8.00,null,'A clássica. Massa de batata leve, frango desfiado temperado com cheiro-verde e casquinha bem crocante.','Salgadas',array['Frango']::text[],'Mais pedido',40,false,false,'/img/coxinha-frango.jpg',0),
+('coxinha-catupiry','Frango com Catupiry','Grande · 140 g',9.50,null,'Frango desfiado com um coração cremoso de catupiry. Chega quentinha e derretendo.','Salgadas',array['Frango','Cremosa']::text[],'',30,false,false,'/img/coxinha-catupiry.jpg',1),
+('coxinha-cheddar','Frango com Cheddar','Grande · 140 g',9.50,null,'Frango temperado e cheddar cremoso no meio. Para quem gosta de sabor marcante.','Salgadas',array['Frango','Cremosa']::text[],'Novidade',25,false,false,'/img/coxinha-cheddar.jpg',2),
+('coxinha-carne-seca','Carne Seca com Requeijão','Grande · 140 g',11.00,null,'Carne seca desfiada e acebolada com requeijão cremoso. Sabor de comida de vó.','Salgadas',array['Carne','Cremosa']::text[],'',20,false,false,'/img/coxinha-carne-seca.jpg',3),
+('coxinha-calabresa','Calabresa com Queijo','Grande · 140 g',9.50,null,'Calabresa picadinha com muçarela derretida e um toque de pimenta-calabresa.','Salgadas',array['Carne','Queijo','Picante']::text[],'',20,false,false,'/img/coxinha-calabresa.jpg',4),
+('coxinha-palmito','Coxinha de Palmito','Grande · 130 g · vegetariana',9.50,null,'Palmito refogado com tomate, azeitona e cheiro-verde. Sem carne.','Salgadas',array['Vegetariana','Queijo']::text[],'',15,false,false,'/img/coxinha-palmito.jpg',5),
+('coxinha-doce','Coxinha de Morango','Doce · 90 g',10.00,null,'Morango inteiro envolvido em brigadeiro e passado no granulado. Sobremesa em formato de coxinha.','Doces',array['Doce']::text[],'',12,false,false,'/img/coxinha-doce.jpg',6),
+('cento-mini-coxinhas','Cento de Mini Coxinhas','100 unidades de frango · festa',79.90,89.90,'100 mini coxinhas de frango, fritas na hora. Ideal para aniversário e reunião. Peça com 1 dia de antecedência.','Combos',array['Frango','Festa']::text[],'Oferta',null,false,false,'/img/cento-mini-coxinhas.jpg',7),
+('combo-familia','Combo Família','6 coxinhas grandes + refri 2 L',54.90,62.00,'6 coxinhas grandes à sua escolha (diga os sabores na observação) e um refrigerante de 2 litros.','Combos',array['Frango','Festa']::text[],'',null,false,false,'/img/combo-familia.jpg',8),
+('refri-lata','Refrigerante Lata','350 ml · gelado',6.00,null,'Cola, guaraná ou laranja. Diga o sabor na observação do pedido.','Bebidas','{}'::text[],'',48,false,false,'/img/refri-lata.jpg',9),
+('suco-laranja','Suco de Laranja','500 ml · natural',9.00,null,'Laranja espremida na hora, sem açúcar.','Bebidas','{}'::text[],'',null,false,false,'/img/suco-laranja.jpg',10)
+on conflict (id) do nothing;
